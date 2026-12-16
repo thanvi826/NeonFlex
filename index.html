@@ -384,6 +384,12 @@ async function enter(password){
   };
   await account.updatePrefs({prefs:p})
  }
+ if(mode==='pass'){
+ const name=$('username').value.trim();
+ if(!name) throw new Error('Username likhein');
+ p.username=name;
+ await account.updatePrefs({prefs:p});
+ }
  myKey=await crypto.subtle.importKey('jwk',JSON.parse(await open_(wrap,p.k)),EC,false,['deriveKey']);
  contacts=p.c||[];
  const rowId=await hash(myMail);
