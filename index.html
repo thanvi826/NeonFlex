@@ -596,7 +596,11 @@ async function media(b,m){
   $('info').textContent='Download request bhej di...';
   const url=ENDPOINT+'/storage/buckets/media/files/'+m.f+'/download';
 const response=await fetch(url,{
- headers:{'X-Appwrite-Project':PROJECT}
+ headers:{
+ 'X-Appwrite-Project':PROJECT,
+ 'X-Appwrite-Response-Format':'1.0.0'
+},
+credentials:'include'
 });
 if(!response.ok) throw new Error('HTTP '+response.status+' : '+await response.text());
 const r=new Uint8Array(await response.arrayBuffer());
