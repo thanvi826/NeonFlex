@@ -393,7 +393,7 @@ async function enter(password){
  myKey=await crypto.subtle.importKey('jwk',JSON.parse(await open_(wrap,p.k)),EC,false,['deriveKey']);
  contacts=p.c||[];
  const rowId=await hash(myMail);
- const data={uid:me,key:p.pub,seen:new Date().toISOString()};
+ const data={uid:me,key:p.pub,seen:new Date().toISOString(),username:p.username||''};
  const own=Appwrite.Permission.update(Appwrite.Role.user(me));
  try{
   await db.updateRow(table('users',{rowId,data}))
