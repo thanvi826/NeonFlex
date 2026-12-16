@@ -598,7 +598,7 @@ async function media(b,m){
 const response=await fetch(url,{
  headers:{'X-Appwrite-Project':PROJECT}
 });
-if(!response.ok) throw new Error('Download HTTP '+response.status);
+if(!response.ok) throw new Error('HTTP '+response.status+' : '+await response.text());
 const r=new Uint8Array(await response.arrayBuffer());
   const d=await crypto.subtle.decrypt({
    name:'AES-GCM',iv:r.slice(0,12)
