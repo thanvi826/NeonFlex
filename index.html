@@ -269,6 +269,7 @@ if(window.Appwrite){
  const cl=new Appwrite.Client().setEndpoint(ENDPOINT).setProject(PROJECT);
  account=new Appwrite.Account(cl);
  db=new Appwrite.TablesDB(cl);
+ const functions=new Appwrite.Functions(cl);
  st=new Appwrite.Storage(cl)
 }
 
