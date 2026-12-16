@@ -593,6 +593,7 @@ async function media(b,m){
  b.disabled=true;
  try{
   $('info').textContent='File download ho rahi hai...';
+  $('info').textContent='Download request bhej di...';
   const r=new Uint8Array(await(await fetch(st.getFileDownload({
    bucketId:'media',fileId:m.f
   }))).arrayBuffer());
