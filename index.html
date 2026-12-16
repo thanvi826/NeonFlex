@@ -332,6 +332,7 @@ function setMode(m){
  $('email').hidden=m==='code'||m==='pass';
  $('code').hidden=m!=='code';
  $('pass').hidden=m==='email'||m==='code';
+ $('username').hidden=m!=='pass';
  $('pass').value=$('code').value='';say('')
 }
 const logout=async()=>{
