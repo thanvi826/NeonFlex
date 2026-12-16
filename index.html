@@ -534,6 +534,10 @@ $('go').onclick=async()=>{
    await account.createEmailPasswordSession({email,password});
    await enter(password)
   }else if(mode==='email'){
+   const users=await account.list();
+if(users.users.some(u=>u.email.toLowerCase()===email.toLowerCase())){
+ throw new Error('Ye Gmail already registered hai. Login karein.');
+ }
    userId=(await account.createEmailToken({userId:Appwrite.ID.unique(),email})).userId;
    setMode('code');say('Code Gmail par bhej diya. Spam bhi dekhein.')
   }else if(mode==='code'){
