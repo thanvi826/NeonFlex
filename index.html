@@ -580,7 +580,7 @@ async function up(b,m){
    bucketId:'media',fileId:Appwrite.ID.unique(),
    file:new File([iv,c],'x.bin'),
    permissions:[
-    Appwrite.Permission.read(Appwrite.Role.any()),
+    Appwrite.Permission.read(Appwrite.Role.users()),
     Appwrite.Permission.delete(Appwrite.Role.user(me))
    ]
   });
