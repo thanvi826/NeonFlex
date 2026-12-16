@@ -605,7 +605,7 @@ async function media(b,m){
   if(k!=='image')el.controls=true;
   b.replaceWith(el)
  }catch(e){
-  b.disabled=false;$('info').textContent=e.message
+  b.disabled=false;$('info').textContent='ERROR: '+(e.message||String(e))
  }
 }
 $('att').onclick=()=>$('file').click();
