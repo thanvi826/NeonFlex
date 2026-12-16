@@ -422,7 +422,7 @@ async function openChat(mail){
    chat:await hash([me,r.uid].sort().join())
   };
   shown='';$('msgs').replaceChildren();
-  $('peer').textContent=mail;$('status').textContent='';
+  $('peer').textContent=r.username||mail;$('status').textContent='';
   $('home').hidden=true;$('room').hidden=false;load()
  }catch(e){
   $('info').textContent='Ye Gmail abhi app par nahi hai.'
