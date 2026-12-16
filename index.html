@@ -594,9 +594,12 @@ async function media(b,m){
  try{
   $('info').textContent='File download ho rahi hai...';
   $('info').textContent='Download request bhej di...';
-  const r=new Uint8Array(await(await fetch(st.getFileDownload({
-   bucketId:'media',fileId:m.f
-  }))).arrayBuffer());
+  const url=ENDPOINT+'/storage/buckets/media/files/'+m.f+'/download';
+const response=await fetch(url,{
+ headers:{'X-Appwrite-Project':PROJECT}
+});
+if(!response.ok) throw new Error('Download HTTP '+response.status);
+const r=new Uint8Array(await response.arrayBuffer());
   const d=await crypto.subtle.decrypt({
    name:'AES-GCM',iv:r.slice(0,12)
   },peer.key,r.slice(12));
