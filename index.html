@@ -589,6 +589,7 @@ async function up(b,m){
  }catch(e){$('info').textContent=e.message}
 }
 async function media(b,m){
+  $('info').textContent='Media button click hua...';
  b.disabled=true;
  try{
   const r=new Uint8Array(await(await fetch(st.getFileDownload({
