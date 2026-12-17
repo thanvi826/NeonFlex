@@ -67,6 +67,26 @@ body.app input{background:#161d1b}
 #call button{padding:8px 16px}
 .bar .ic{padding:10px 12px}
 .bar #ph{margin-left:auto}
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input{-webkit-user-select:text;user-select:text;font-size:16px}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+body:has(#vault.on){justify-content:flex-start;padding-top:14px}
+#home{gap:14px}
+.top{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:18px;background:#101733;border:1px solid var(--off);text-align:left}
+.top .alogo{width:38px}
+.top .who{flex:1;min-width:0;display:flex;flex-direction:column}
+.top .who b{font-size:1.2rem;letter-spacing:.12em;color:var(--c)}
+.top .who small{opacity:.7;overflow-wrap:anywhere}
+.top button{padding:8px 14px;font-size:.85rem;border-color:var(--m)}
+.search{display:flex;gap:8px;width:100%}
+.search input{border-radius:30px;padding:12px 18px}
+.search button{padding:10px 18px}
+.head{align-self:flex-start;font-size:.75rem;letter-spacing:.2em;opacity:.6}
+.chat{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:16px;background:#101733;border:1px solid var(--off);text-align:left}
+.chat:active{border-color:var(--c)}
+.av{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.2rem;color:var(--bg);background:linear-gradient(135deg,var(--c),var(--m));flex:none}
+.nm{flex:1;min-width:0;overflow-wrap:anywhere;font-size:1.05rem}
+.empty{opacity:.6;font-size:.9rem;padding:20px 10px}
 </style>
 </head>
 <body>
@@ -109,12 +129,17 @@ body.app input{background:#161d1b}
 
 <section id="vault">
  <div id="home">
-  <div class="al"></div>
-  <h1>AYN</h1>
-  <input id="friend" type="text" placeholder="Dost ka username" autocapitalize="none">
-  <button id="add">Naya chat</button>
+  <div class="top">
+   <div class="al"></div>
+   <div class="who"><b>AYN</b><small id="me"></small></div>
+   <button id="lock">Logout</button>
+  </div>
+  <div class="search">
+   <input id="friend" type="text" placeholder="🔍 Search ya username daalein" autocapitalize="none" autocomplete="off">
+   <button id="add">Chat</button>
+  </div>
+  <div class="head">CHATS</div>
   <div id="list"></div>
-  <button id="lock">Logout</button>
  </div>
  <div id="room" hidden>
   <div class="bar">
@@ -398,6 +423,7 @@ async function enter(password){
  }catch(e){
   await db.createRow(table('users',{rowId,data,permissions:[own]}))
  }
+ $('me').textContent=p.username?'@'+p.username:myMail;
  show('vault');back();tick()
 }
 const find=async mail=>db.getRow(table('users',{rowId:await hash(mail)}));
@@ -421,11 +447,23 @@ async function claim(uid,mail,name){
 }
 
 function draw(){
- $('list').replaceChildren(...contacts.map(mail=>{
-  const b=document.createElement('button');
-  b.textContent=mail;b.onclick=()=>openChat(mail);return b
- }))
+ const q=$('friend').value.trim().toLowerCase();
+ const rows=contacts.filter(c=>c.includes(q));
+ const items=rows.map(c=>{
+  const b=document.createElement('div');b.className='chat';
+  const a=document.createElement('span');a.className='av';a.textContent=c[0].toUpperCase();
+  const t=document.createElement('span');t.className='nm';t.textContent=c;
+  b.append(a,t);b.onclick=()=>openChat(c);return b
+ });
+ if(!items.length){
+  const e=document.createElement('p');e.className='empty';
+  e.textContent=contacts.length?'Koi chat nahi mili. "Chat" dabakar is username ko dhoondhein.':'Abhi koi chat nahi. Upar dost ka username search karke "Chat" dabayein.';
+  items.push(e)
+ }
+ $('list').replaceChildren(...items)
 }
+$('friend').oninput=draw;
+$('friend').onkeydown=e=>{if(e.key==='Enter')$('add').click()};
 function back(){
  peer=null;$('room').hidden=true;$('home').hidden=false;
  $('info').textContent='';draw()
@@ -867,6 +905,11 @@ async function ring(){
   }catch(e){}
  }
 }
+document.addEventListener('contextmenu',e=>{if(!e.target.closest('input'))e.preventDefault()});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('copy',e=>e.preventDefault());
+document.addEventListener('cut',e=>e.preventDefault());
+document.addEventListener('dragstart',e=>e.preventDefault());
 make();
 </script>
 </body>
