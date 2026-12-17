@@ -803,7 +803,11 @@ async function sendFile(blob,kind,du){
     await storage.createFile({bucketId:'media',fileId:fid,file:new File([enc],'f.bin'),permissions:[Permission.read(Role.user(c.u)),Permission.read(Role.user(me.$id)),Permission.delete(Role.user(me.$id))]});
     const row=await sendRow(c,kind+await encT(c,JSON.stringify({f:fid,m:blob.type,d:du||0})));
     realize(m,row,fid);sfx('send');
-  }catch(e){failMsg(m)}
+  }catch(e){
+  console.error('NeonFlex File Error:',e);
+  toast(e.message || 'Unknown Appwrite Error');
+  failMsg(m);
+ }
 }
 function toggleSend(){const v=$('mi').value.trim().length>0;$('sendb').style.display=v?'flex':'none';$('micb').style.display=v?'none':'flex'}
 $('mi').oninput=toggleSend;
