@@ -100,7 +100,7 @@ body.app input{background:#161d1b}
  <h2 id="title">Login</h2>
  <input id="email" type="email" placeholder="Gmail address" autocomplete="email">
  <input id="code" inputmode="numeric" placeholder="Gmail par aaya code" autocomplete="one-time-code" hidden>
- <input id="username" type="text" placeholder="Apna username banayein" maxlength="20" hidden>
+ <input id="username" type="text" placeholder="Username (a-z, 0-9, _)" maxlength="20" autocapitalize="none" hidden>
  <input id="pass" type="password" placeholder="Password (kam se kam 8)">
  <button id="go">Login</button>
  <button id="swap">Naya account banayein</button>
@@ -111,7 +111,7 @@ body.app input{background:#161d1b}
  <div id="home">
   <div class="al"></div>
   <h1>AYN</h1>
-  <input id="friend" type="email" placeholder="Dost ka Gmail">
+  <input id="friend" type="text" placeholder="Dost ka username" autocapitalize="none">
   <button id="add">Naya chat</button>
   <div id="list"></div>
   <button id="lock">Logout</button>
@@ -269,7 +269,6 @@ if(window.Appwrite){
  const cl=new Appwrite.Client().setEndpoint(ENDPOINT).setProject(PROJECT);
  account=new Appwrite.Account(cl);
  db=new Appwrite.TablesDB(cl);
- const functions=new Appwrite.Functions(cl);
  st=new Appwrite.Storage(cl)
 }
 
@@ -386,10 +385,8 @@ async function enter(password){
   await account.updatePrefs({prefs:p})
  }
  if(mode==='pass'){
- const name=$('username').value.trim();
- if(!name) throw new Error('Username likhein');
- p.username=name;
- await account.updatePrefs({prefs:p});
+  p.username=$('username').value.trim();
+  await account.updatePrefs({prefs:p});
  }
  myKey=await crypto.subtle.importKey('jwk',JSON.parse(await open_(wrap,p.k)),EC,false,['deriveKey']);
  contacts=p.c||[];
@@ -404,6 +401,24 @@ async function enter(password){
  show('vault');back();tick()
 }
 const find=async mail=>db.getRow(table('users',{rowId:await hash(mail)}));
+const lookup=async x=>{
+ x=x.trim().toLowerCase();
+ if(x.includes('@'))return find(x);
+ const n=await db.getRow(table('names',{rowId:await hash(x)}));
+ return db.getRow(table('users',{rowId:n.h}));
+};
+async function claim(uid,mail,name){
+ if(!/^[a-zA-Z0-9_]{3,20}$/.test(name))
+  throw new Error('Username 3-20 akshar ka ho: a-z, 0-9 ya _');
+ const rowId=await hash(name.toLowerCase());
+ try{
+  await db.createRow(table('names',{rowId,data:{uid,h:await hash(mail)}}));
+ }catch(e){
+  let mine=false;
+  try{mine=(await db.getRow(table('names',{rowId}))).uid===uid}catch(x){}
+  if(!mine)throw new Error('Already exists this username');
+ }
+}
 
 function draw(){
  $('list').replaceChildren(...contacts.map(mail=>{
@@ -417,7 +432,7 @@ function back(){
 }
 async function openChat(mail){
  try{
-  const r=await find(mail);
+  const r=await lookup(mail);
   peer={
    mail,id:r.uid,key:await shared(r.key),
    chat:await hash([me,r.uid].sort().join())
@@ -426,13 +441,13 @@ async function openChat(mail){
   $('peer').textContent=r.username||mail;$('status').textContent='';
   $('home').hidden=true;$('room').hidden=false;load()
  }catch(e){
-  $('info').textContent='Ye Gmail abhi app par nahi hai.'
+  $('info').textContent='Ye username abhi app par nahi hai.'
  }
 }
 async function load(){
  const p=peer;if(!p)return;
  const [r,res]=await Promise.all([
-  find(p.mail),
+  lookup(p.mail),
   db.listRows(table('messages',{
    queries:[
     Appwrite.Query.equal('chat',p.chat),
@@ -479,8 +494,14 @@ async function inbox(){
   }));
   for(const r of who.rows){
    const {e}=JSON.parse(await open_(await shared(r.key),m.body));
-   if(!contacts.includes(e)&&await hash(e)===r.$id){
-    contacts.push(e);added=true
+   if(await hash(e)!==r.$id)continue;
+   let id=e;
+   if(r.username)try{
+    const n=await db.getRow(table('names',{rowId:await hash(r.username.toLowerCase())}));
+    if(n.uid===r.uid)id=r.username.toLowerCase()
+   }catch(x){}
+   if(!contacts.includes(id)&&!contacts.includes(e)){
+    contacts.push(id);added=true
    }
   }
  }catch(e){}
@@ -501,13 +522,16 @@ async function tick(){
 }
 
 $('add').onclick=async()=>{
- const mail=$('friend').value.trim().toLowerCase();
- if(!mail||mail===myMail)return;
- try{await find(mail)}catch(e){
-  return $('info').textContent='Ye Gmail abhi app par nahi hai. Dost se sign up karwayein.'
+ const name=$('friend').value.trim().toLowerCase();
+ if(!name)return;
+ let r;
+ try{r=await lookup(name)}catch(e){
+  return $('info').textContent='Ye username app par nahi mila.'
  }
- if(!contacts.includes(mail)){contacts.push(mail);await save()}
- $('friend').value='';draw();openChat(mail)
+ if(r.uid===me)return $('info').textContent='Ye to aap khud ho.';
+ const id=r.username?r.username.toLowerCase():name;
+ if(!contacts.includes(id)){contacts.push(id);await save()}
+ $('friend').value='';draw();openChat(id)
 };
 $('back').onclick=back;
 $('send').onclick=async()=>{
@@ -534,23 +558,25 @@ $('go').onclick=async()=>{
    await logout();
    await account.createEmailPasswordSession({email,password});
    await enter(password)
-}else if(mode==='email'){
-    let exists=false;
- try{await find(email.toLowerCase());exists=true}catch(e){}
- if(exists){
-  setMode('login');
-  say('Already Registered! Please Login.');
- }else{
-  userId=(await account.createEmailToken({userId:Appwrite.ID.unique(),email})).userId;
-  setMode('code');
-  say('Code Gmail par bhej diya. Spam bhi dekhein.');
- }
+  }else if(mode==='email'){
+   let exists=false;
+   try{await find(email.toLowerCase());exists=true}catch(e){}
+   if(exists){
+    setMode('login');
+    say('Already Registered! Please Login.');
+   }else{
+    userId=(await account.createEmailToken({userId:Appwrite.ID.unique(),email})).userId;
+    setMode('code');
+    say('Code Gmail par bhej diya. Spam bhi dekhein.');
+   }
   }else if(mode==='code'){
    await account.createSession({userId,secret:$('code').value.trim()});
    if((await account.get()).passwordUpdate){
     await logout();setMode('login');say('Account pehle se hai, login karein.')
    }else setMode('pass')
   }else{
+   const u=await account.get();
+   await claim(u.$id,u.email.toLowerCase(),$('username').value.trim());
    await account.updatePassword({password});await enter(password)
   }
  }catch(e){say(e.message)}
@@ -606,21 +632,21 @@ async function up(b,m){
  }catch(e){$('info').textContent=e.message}
 }
 async function media(b,m){
-  $('info').textContent='Media button click hua...';
+ $('info').textContent='Media button click hua...';
  b.disabled=true;
  try{
   $('info').textContent='File download ho rahi hai...';
   $('info').textContent='Download request bhej di...';
   const url=ENDPOINT+'/storage/buckets/media/files/'+m.f+'/download';
-const response=await fetch(url,{
- headers:{
- 'X-Appwrite-Project':PROJECT,
- 'X-Appwrite-Response-Format':'1.0.0'
-},
-credentials:'include'
-});
-if(!response.ok) throw new Error('HTTP '+response.status+' : '+await response.text());
-const r=new Uint8Array(await response.arrayBuffer());
+  const response=await fetch(url,{
+   headers:{
+    'X-Appwrite-Project':PROJECT,
+    'X-Appwrite-Response-Format':'1.0.0'
+   },
+   credentials:'include'
+  });
+  if(!response.ok) throw new Error('HTTP '+response.status+' : '+await response.text());
+  const r=new Uint8Array(await response.arrayBuffer());
   const d=await crypto.subtle.decrypt({
    name:'AES-GCM',iv:r.slice(0,12)
   },peer.key,r.slice(12));
@@ -830,7 +856,7 @@ async function ring(){
     p:{mail:d.e,id:r.uid,key,chat:await hash([me,r.uid].sort().join())},
     sdp:d.sdp,video:!!d.video
    };
-   callUI(d.e+(d.video?' video call kar raha hai':' voice call kar raha hai'),true);
+   callUI((r.username||d.e)+(d.video?' video call kar raha hai':' voice call kar raha hai'),true);
    $('callVideos').hidden=!d.video;
    $('camToggle').hidden=!d.video;
    tone(880,.3,'triangle');
