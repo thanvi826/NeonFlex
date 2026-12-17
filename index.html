@@ -535,29 +535,15 @@ $('go').onclick=async()=>{
    await account.createEmailPasswordSession({email,password});
    await enter(password)
 }else if(mode==='email'){
-   const check=await functions.createExecution(
-    '6b22b39400007ab16d9e',
-    JSON.stringify({email}),
-    false,
-    '/',
-    'POST',
-    {'Content-Type':'application/json'}
-   );
-
-   const result=JSON.parse(check.responseBody||'{}');
-
-   if(result.exists){
-    setMode('login');
-    say('Already Registered! Please Login.');
-   }else if(result.error){
-    throw new Error(result.error);
-   }else{
-    userId=(await account.createEmailToken({
-     userId:Appwrite.ID.unique(),
-     email
-    })).userId;
-    setMode('code');
-    say('Code Gmail par bhej diya. Spam bhi dekhein.');
+    let exists=false;
+ try{await find(email.toLowerCase());exists=true}catch(e){}
+ if(exists){
+  setMode('login');
+  say('Already Registered! Please Login.');
+ }else{
+  userId=(await account.createEmailToken({userId:Appwrite.ID.unique(),email})).userId;
+  setMode('code');
+  say('Code Gmail par bhej diya. Spam bhi dekhein.');
  }
   }else if(mode==='code'){
    await account.createSession({userId,secret:$('code').value.trim()});
