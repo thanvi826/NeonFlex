@@ -787,7 +787,10 @@ const tmpId=()=>'tmp'+Date.now()+Math.floor(Math.random()*1e6);
 async function sendText(txt){
   const u=cur,c=C[u];if(!c)return;
   const m={id:tmpId(),f:me.$id,to:u,t:Date.now(),k:'t',x:txt,mine:true,pending:true};addMsg(u,m);
-  try{if(!c.key)await refC(c);const row=await sendRow(c,'T'+await encT(c,txt));realize(m,row);sfx('send')}catch(e){failMsg(m)}
+  try{if(!c.key)await refC(c);const row=await sendRow(c,'T'+await encT(c,txt));realize(m,row);sfx('send')}catch(e){
+  console.error('NeonFlex Text Error:',e);
+  toast(e.message || 'Unknown Appwrite Error');
+  failMsg(m);
 }
 async function sendFile(blob,kind,du){
   const u=cur,c=C[u];if(!c)return;
